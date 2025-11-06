@@ -1,0 +1,263 @@
+{% extends 'movies/base.html' %}
+
+{% block title %}Home - Movie Database{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container text-center">
+        <h1 class="display-4 mb-4">
+            <i class="bi bi-film me-3"></i>
+            Welcome to Movie Database
+        </h1>
+        <p class="lead mb-4">
+            A Django-powered movie database demonstrating Many-to-Many relationships between movies and genres.
+        </p>
+        
+        <!-- Stats Cards -->
+        <div class="row justify-content-center">
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card text-white">
+                    <div class="card-body">
+                        <h3 class="card-title">
+                            <i class="bi bi-camera-reels"></i> {{ total_movies }}
+                        </h3>
+                        <p class="card-text">Total Movies</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card text-white">
+                    <div class="card-body">
+                        <h3 class="card-title">
+                            <i class="bi bi-tags"></i> {{ total_genres }}
+                        </h3>
+                        <p class="card-text">Total Genres</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card text-white">
+                    <div class="card-body">
+                        <h3 class="card-title">
+                            <i class="bi bi-link-45deg"></i> M2M
+                        </h3>
+                        <p class="card-text">Relationships</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stats-card text-white">
+                    <div class="card-body">
+                        <h3 class="card-title">
+                            <i class="bi bi-exclamation-triangle"></i> {{ movies_without_genres }}
+                        </h3>
+                        <p class="card-text">No Genres</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="mt-4">
+            <a href="{% url 'movies:movie_list' %}" class="btn btn-light btn-lg me-3">
+                <i class="bi bi-camera-reels me-2"></i>Browse Movies
+            </a>
+            <a href="/admin/" class="btn btn-outline-light btn-lg">
+                <i class="bi bi-plus-circle me-2"></i>Add Movies
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Popular Genres Section -->
+{% if popular_genres %}
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-4">
+            <i class="bi bi-star-fill text-warning me-2"></i>
+            Popular Genres
+        </h2>
+        
+        <div class="row justify-content-center">
+            {% for genre in popular_genres %}
+                <div class="col-md-4 mb-3">
+                    <div class="card genre-card" onclick="window.location.href='{% url 'movies:genre_detail' genre.id %}'">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">
+                                <i class="bi bi-tag-fill text-primary me-2"></i>
+                                {{ genre.name }}
+                            </h5>
+                            <p class="card-text">
+                                <span class="badge bg-primary">{{ genre.movie_count }} movie{{ genre.movie_count|pluralize }}</span>
+                            </p>
+                            {% if genre.description %}
+                                <p class="card-text text-muted small">{{ genre.description|truncatewords:15 }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Recent Movies Section -->
+<section class="py-5 {% if not popular_genres %}pt-5{% else %}bg-light{% endif %}">
+    <div class="container">
+        <h2 class="text-center mb-4">
+            <i class="bi bi-clock-fill text-success me-2"></i>
+            Recent Movies
+        </h2>
+        
+        {% if recent_movies %}
+            <div class="row">
+                {% for movie in recent_movies %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card movie-card">
+                            <div class="card-body">
+                                <h5 class="card-title">{{ movie.title }}</h5>
+                                
+                                {% if movie.director %}
+                                    <p class="movie-director mb-2">
+                                        <i class="bi bi-person-fill me-1"></i>{{ movie.director }}
+                                    </p>
+                                {% endif %}
+                                
+                                {% if movie.release_year %}
+                                    <p class="movie-year mb-2">
+                                        <i class="bi bi-calendar-event me-1"></i>{{ movie.get_year_display }}
+                                    </p>
+                                {% endif %}
+                                
+                                {% if movie.description %}
+                                    <p class="card-text">{{ movie.description|truncatewords:20 }}</p>
+                                {% endif %}
+                                
+                                <!-- Display genres using Many-to-Many relationship -->
+                                <div class="mt-3">
+                                    {% for genre in movie.genres.all %}
+                                        <span class="badge bg-secondary genre-badge">{{ genre.name }}</span>
+                                    {% empty %}
+                                        <span class="badge bg-warning genre-badge">No genres</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+            
+            {% if total_movies > 6 %}
+                <div class="text-center mt-4">
+                    <a href="{% url 'movies:movie_list' %}" class="btn btn-primary btn-lg">
+                        <i class="bi bi-arrow-right me-2"></i>
+                        View All {{ total_movies }} Movies
+                    </a>
+                </div>
+            {% endif %}
+        {% else %}
+            <!-- Empty State -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-camera-reels text-muted" style="font-size: 4rem;"></i>
+                </div>
+                <h3 class="text-muted mb-3">No Movies Yet</h3>
+                <p class="text-muted mb-4">
+                    Start building your movie database by adding some movies and genres through the admin interface.
+                </p>
+                <a href="/admin/" class="btn btn-primary btn-lg">
+                    <i class="bi bi-plus-circle me-2"></i>Add Your First Movie
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5 {% if recent_movies %}bg-light{% endif %}">
+    <div class="container">
+        <h2 class="text-center mb-4">Many-to-Many Features</h2>
+        <div class="row">
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 border-0">
+                    <div class="card-body text-center">
+                        <div class="text-primary mb-3">
+                            <i class="bi bi-diagram-3" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="card-title">Many-to-Many Relationships</h5>
+                        <p class="card-text">
+                            Each movie can have multiple genres, and each genre can be associated with multiple movies.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 border-0">
+                    <div class="card-body text-center">
+                        <div class="text-success mb-3">
+                            <i class="bi bi-sliders" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="card-title">Filter Horizontal</h5>
+                        <p class="card-text">
+                            Easy genre selection in Django admin using filter_horizontal widget.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="card h-100 border-0">
+                    <div class="card-body text-center">
+                        <div class="text-warning mb-3">
+                            <i class="bi bi-search" style="font-size: 3rem;"></i>
+                        </div>
+                        <h5 class="card-title">Genre Filtering</h5>
+                        <p class="card-text">
+                            Browse movies by genre and see all movies within each category.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Getting Started Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="card-title mb-0">
+                            <i class="bi bi-rocket-takeoff me-2"></i>
+                            Getting Started
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <ol class="mb-0">
+                            <li class="mb-2">
+                                <strong>Access Admin Panel:</strong> 
+                                <a href="/admin/">Click here</a> to access the Django admin interface.
+                                <small class="text-muted">(Create a superuser if you haven't already)</small>
+                            </li>
+                            <li class="mb-2">
+                                <strong>Add Genres:</strong> 
+                                First, create some genres like "Comedy", "Sci-Fi", "Drama", etc.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Add Movies:</strong> 
+                                Create movies and assign multiple genres using the filter_horizontal widget.
+                            </li>
+                            <li>
+                                <strong>Explore Relationships:</strong> 
+                                <a href="{% url 'movies:movie_list' %}">Browse the movie list</a> to see the Many-to-Many relationships in action.
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends 'movies/base.html' %}
+
+{% block title %}All Movies - Movie Database{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <!-- Page Header -->
+        <div class="row align-items-center mb-4">
+            <div class="col-md-8">
+                <h2>
+                    <i class="bi bi-camera-reels text-primary me-2"></i>
+                    All Movies
+                    {% if total_movies %}
+                        <span class="badge bg-primary ms-2">{{ total_movies }} movie{{ total_movies|pluralize }}</span>
+                    {% endif %}
+                </h2>
+                <p class="text-muted mb-0">
+                    {% if total_movies %}
+                        Explore our collection of {{ total_movies }} movie{{ total_movies|pluralize }} across {{ total_genres }} genre{{ total_genres|pluralize }}.
+                    {% else %}
+                        No movies have been added yet.
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="/admin/" class="btn btn-primary">
+                    <i class="bi bi-plus-circle me-1"></i>Add Movies
+                </a>
+                <a href="{% url 'movies:home' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-house me-1"></i>Home
+                </a>
+            </div>
+        </div>
+
+        {% if movies %}
+            <!-- Genre Statistics -->
+            {% if genre_stats %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="bi bi-bar-chart me-2"></i>
+                            Top Genres
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            {% for genre in genre_stats %}
+                                <div class="col-md-2 col-sm-4 col-6 mb-2">
+                                    <div class="text-center">
+                                        <a href="{% url 'movies:genre_detail' genre.id %}" class="text-decoration-none">
+                                            <div class="badge bg-secondary p-2 w-100">
+                                                {{ genre.name }}
+                                                <br>
+                                                <small>({{ genre.movie_count }})</small>
+                                            </div>
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Movies Grid -->
+            <div class="row">
+                {% for movie in movies %}
+                    <div class="col-lg-6 mb-4">
+                        <div class="card movie-card">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <h5 class="card-title">{{ movie.title }}</h5>
+                                        
+                                        {% if movie.director %}
+                                            <p class="movie-director mb-1">
+                                                <i class="bi bi-person-fill me-1"></i>
+                                                <strong>Director:</strong> {{ movie.director }}
+                                            </p>
+                                        {% endif %}
+                                        
+                                        {% if movie.release_year %}
+                                            <p class="movie-year mb-2">
+                                                <i class="bi bi-calendar-event me-1"></i>
+                                                <strong>Year:</strong> {{ movie.get_year_display }}
+                                            </p>
+                                        {% endif %}
+                                        
+                                        {% if movie.description %}
+                                            <p class="card-text">{{ movie.description|truncatewords:25 }}</p>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="col-md-4">
+                                        <!-- Display genres using Many-to-Many relationship -->
+                                        <div class="text-md-end">
+                                            <h6 class="text-muted mb-2">Genres:</h6>
+                                            {% for genre in movie.genres.all %}
+                                                <a href="{% url 'movies:genre_detail' genre.id %}" class="text-decoration-none">
+                                                    <span class="badge bg-primary genre-badge">{{ genre.name }}</span>
+                                                </a>
+                                            {% empty %}
+                                                <span class="badge bg-warning genre-badge">No genres assigned</span>
+                                            {% endfor %}
+                                        </div>
+                                        
+                                        {% if movie.created_at %}
+                                            <div class="text-md-end mt-2">
+                                                <small class="text-muted">
+                                                    <i class="bi bi-clock me-1"></i>
+                                                    Added {{ movie.created_at|date:"M d, Y" }}
+                                                </small>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+                <nav aria-label="Movie pagination">
+                    <ul class="pagination justify-content-center mt-4">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1">
+                                    <i class="bi bi-chevron-double-left"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                    <i class="bi bi-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                    <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
+                                    <i class="bi bi-chevron-double-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                
+                <!-- Pagination Info -->
+                <div class="text-center text-muted mt-3">
+                    <small>
+                        Showing {{ page_obj.start_index }}-{{ page_obj.end_index }} of {{ page_obj.paginator.count }} movies
+                        (Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }})
+                    </small>
+                </div>
+            {% endif %}
+
+        {% else %}
+            <!-- Empty State -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="bi bi-camera-reels text-muted" style="font-size: 5rem;"></i>
+                </div>
+                <h3 class="text-muted mb-3">No Movies in Database</h3>
+                <p class="text-muted mb-4">
+                    The movie database is empty. Start by adding some genres and movies through the admin interface.
+                </p>
+                <div>
+                    <a href="/admin/" class="btn btn-primary btn-lg me-3">
+                        <i class="bi bi-plus-circle me-2"></i>Add Movies
+                    </a>
+                    <a href="{% url 'movies:home' %}" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-house me-2"></i>Back to Home
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Many-to-Many Explanation -->
+{% if total_movies < 5 %}
+<section class="py-4 bg-light">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            About Many-to-Many Relationships
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-3">
+                            This project demonstrates Django's <strong>ManyToManyField</strong> relationship between movies and genres:
+                        </p>
+                        <ul class="mb-3">
+                            <li><strong>One movie</strong> can have <strong>multiple genres</strong> (e.g., "Sci-Fi Action Comedy")</li>
+                            <li><strong>One genre</strong> can contain <strong>multiple movies</strong> (e.g., many "Comedy" movies)</li>
+                            <li>The relationship is managed through a <strong>filter_horizontal</strong> widget in admin</li>
+                            <li>Template displays genres using <code>{% templatetag openblock %} for genre in movie.genres.all {% templatetag closeblock %}</code></li>
+                        </ul>
+                        <div class="alert alert-info mb-0">
+                            <strong>Try it:</strong> 
+                            <a href="/admin/">Go to admin</a> → Add genres → Add movies → Assign multiple genres to each movie!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
